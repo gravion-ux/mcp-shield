@@ -185,3 +185,45 @@ MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Priyanshu Kumar Thakur.
 *mcp-shield is a defensive auditing tool. It only reads configuration and
 tool-definition files; it never starts an MCP server or executes audited
 code.*
+
+## Case study
+
+**Problem.** MCP host configs and tool definitions are pasted into
+desktop AI clients with almost no review. A single over-privileged tool,
+an unpinned server command, or a silently changed tool definition after
+an update can turn a helpful integration into a foothold.
+
+**Design decisions.**
+
+- **Static and deterministic.** Every check is a pure function over the
+  config/tool JSON: same input, same verdict, in milliseconds, with no
+  network calls and no server execution.
+- **Baseline-and-verify workflow.** After reviewing a tool set you record
+  a trusted baseline; later runs exit non-zero if any definition changed,
+  which makes rug-pull updates visible in CI.
+- **Risk scoring with thresholds.** Findings roll into a 0-100 risk
+  score with a configurable failure threshold, so teams can gate merges
+  on it.
+- **Zero runtime dependencies.** Python standard library only.
+
+**Threat model and scope.** The auditor treats configs and tool
+definitions as untrusted input and never executes them. It is a
+defensive review tool for your own MCP setup; it does not probe or
+attack third-party servers.
+
+**Test strategy.** 58 automated tests cover each check, scoring,
+baseline drift detection, CLI exit codes, and report rendering. CI
+enforces at least 90% coverage, runs the deliberately risky bundled
+example as a smoke test (it must be flagged), and runs CodeQL.
+
+**Measured outcomes.** The bundled risky example
+(`examples/risky-config.json` + `examples/risky-tools.json`) scores
+100/100 (critical); see
+[`examples/sample-report.json`](examples/sample-report.json). Full test
+suite: 58 passed.
+
+**One-command setup.**
+
+```bash
+pip install -e . && mcp-shield audit --config examples/risky-config.json
+```
