@@ -6,5 +6,5 @@ description poisoning, tool-name shadowing, weak input schemas, and rug-pull
 drift against a pinned baseline. Standard library only.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.3"
 __all__ = ["__version__"]
