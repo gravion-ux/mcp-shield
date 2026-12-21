@@ -129,6 +129,7 @@ config and its generated report.
 | `unpinned-package` | medium | `npx`/`uvx`/`docker` running a package/image with no version pin or `@latest` |
 | `tool-description-poisoning` | high / critical | Instructions embedded in a tool description (ignore-orders, secrecy, exfiltration, forced invocation order, fake system prompts) |
 | `tool-hidden-unicode` | high | Zero-width / bidi-control characters hiding text in names or descriptions |
+| `tool-mixed-script` | medium | A word in a tool name or description mixes Latin letters with common Greek or Cyrillic lookalikes |
 | `tool-description-length` | low | Descriptions over 1000 characters (room to bury injections) |
 | `tool-name-shadowing` | medium | Tool name squats a well-known name (`read_file`, `bash`, `fetch`, …) |
 | `tool-name-collision` | high | Names that collide after normalisation (`read_file` vs `read-file`) |
