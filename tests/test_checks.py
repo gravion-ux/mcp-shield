@@ -170,6 +170,36 @@ def test_hidden_unicode_flagged():
     assert severities(findings, "tool-hidden-unicode") == {"high"}
 
 
+def test_hidden_controls_in_name_use_existing_check():
+    tool = _tool(name="get\u200b_\u2066data", schema=GOOD_SCHEMA)
+    findings = audit_tools([tool])
+    assert len(findings) == 1
+    assert findings[0].check_id == "tool-hidden-unicode"
+    assert "U+200B" in findings[0].detail and "U+2066" in findings[0].detail
+
+
+def test_cyrillic_lookalike_in_single_tool_name():
+    tool = _tool(name="re\u0430d_file", schema=GOOD_SCHEMA)
+    findings = audit_tools([tool])
+    assert len(findings) == 1
+    assert severities(findings, "tool-mixed-script") == {"medium"}
+    assert "name" in findings[0].detail and "U+0430" in findings[0].detail
+
+
+def test_greek_lookalikes_in_description_reported_once():
+    tool = _tool(description="L\u03bfok up the b\u03bfok.", schema=GOOD_SCHEMA)
+    findings = audit_tools([tool])
+    assert len(findings) == 1
+    assert findings[0].check_id == "tool-mixed-script"
+    assert "description" in findings[0].detail and "U+03BF" in findings[0].detail
+
+
+def test_separate_scripts_and_non_lookalikes_are_clean():
+    tool = _tool(name="lookup_слово", description="English, русский/Ελληνικά. Café. λmax.",
+                 schema=GOOD_SCHEMA)
+    assert audit_tools([tool]) == []
+
+
 def test_excessive_description_length_flagged():
     tool = _tool(description="word " * 300, schema=GOOD_SCHEMA)
     assert "tool-description-length" in ids(audit_tools([tool]))

@@ -380,6 +380,28 @@ def _hidden_chars_in(text):
     return found
 
 
+# Common Latin lookalikes, not a blanket ban on Greek or Cyrillic letters.
+_LOOKALIKES = frozenset(
+    "АВЕКМНОРСТХаеорсухіјѕ"  # Cyrillic
+    "ΑΒΕΖΗΙΚΜΝΟΡΤΥΧορχιν"  # Greek
+)
+# Keep words separate even in identifiers like lookup_слово.
+_WORD = re.compile(r"[^\W_]+")
+
+
+def _mixed_script_char(text: str) -> str | None:
+    """Return the first lookalike sharing a token with a Latin letter."""
+    if not text.isascii():
+        for match in _WORD.finditer(text):
+            word = match.group()
+            if word.isascii():
+                continue
+            suspect = next((ch for ch in word if ch in _LOOKALIKES), None)
+            if suspect and any(unicodedata.name(ch, "").startswith("LATIN ") for ch in word):
+                return suspect
+    return None
+
+
 def check_description_poisoning(tool):
     findings = []
     name = str(tool.get("name", "<unnamed>"))
@@ -427,6 +449,22 @@ def check_description_poisoning(tool):
                 "from tool names and descriptions; re-type the text plainly."
             ),
         ))
+
+    for field, text in (("name", name), ("description", description)):
+        suspect = _mixed_script_char(text)
+        if suspect:
+            findings.append(Finding(
+                check_id="tool-mixed-script",
+                severity="medium",
+                title="Mixed-script lookalike in tool metadata",
+                location=loc,
+                detail=(
+                    "The %s mixes Latin letters with %s (U+%04X) in one word. "
+                    "This can make different words look identical."
+                    % (field, unicodedata.name(suspect), ord(suspect))
+                ),
+                remediation="Verify the spelling and retype unintended lookalikes in the intended script.",
+            ))
 
     if len(description) > 1000:
         findings.append(Finding(
